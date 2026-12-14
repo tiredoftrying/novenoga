@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python sandbox</title>
+<meta name="claude:search" content="A Python sandbox that runs real Python right in the browser. Type or pick an example program, press Run, and see printed output, errors and charts beside the code. Has a code editor with line numbers, an input box for programs that ask questions, a Stop button and starter examples. Similar to an online Python playground, REPL or code runner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1513);--ink:light-dark(#10201c,#e8f0ec);--mut:light-dark(#4f615b,#9fb3ab);--top:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#d5ddd9,#26332f);--pane:light-dark(#f4f7f5,#121d1a);--ed:light-dark(#fbfcfb,#0a1210);--ok:light-dark(#00463c,#bfe89a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}
+header{background:var(--top);color:#fff;padding:20px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 6px;color:#fff}
+.sub{margin:0 0 16px;color:var(--lime);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#run{background:var(--lime);color:#00332b}
+#run:disabled{opacity:.55;cursor:wait}
+#stop{background:var(--coral);color:#2a0600}
+#stop[hidden]{display:none}
+.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.ghost:hover{background:rgba(255,255,255,.1)}
+.kbd{font-size:13px;color:var(--lime);opacity:.85}
+#status{margin-left:auto;font-size:14px;color:var(--lime);display:flex;align-items:center;gap:8px}
+#dot{width:10px;height:10px;border-radius:50%;background:#f6c343;flex:none}
+#dot.on{background:#9be15d}#dot.busy{background:var(--coral);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){#dot.busy{animation:none}}
+main{padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;max-width:1240px;margin:0 auto}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pane{border:1px solid var(--line);border-radius:14px;background:var(--pane);display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;min-height:50px;flex-wrap:wrap}
+.ph span{margin-right:auto}
+.sm{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:500}
+.sm:hover{border-color:var(--mut)}
+select.sm{padding-right:6px}
+.ed{display:flex;background:var(--ed);height:clamp(300px,58vh,620px)}
+#nums{padding:14px 8px 14px 12px;text-align:right;color:var(--mut);opacity:.7;user-select:none;overflow:hidden;white-space:pre;border-right:1px solid var(--line)}
+#nums,#code{font:15px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace}
+#code{flex:1;border:0;resize:none;padding:14px;background:transparent;outline:none;white-space:pre;overflow:auto;tab-size:4}
+#out{height:clamp(300px,58vh,620px);overflow:auto;padding:14px;margin:0;font:14px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--ed)}
+#out .err{color:var(--coral)}
+#out .info{color:var(--mut);font-style:italic}
+#out .done{color:var(--ok);font-weight:500}
+#out img{max-width:100%;background:#fff;border-radius:8px;display:block;margin:8px 0}
+.empty{color:var(--mut)}
+.lower{max-width:1240px;margin:16px auto 0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.lower{grid-template-columns:minmax(0,1fr)}}
+#inp{width:100%;min-height:110px;border:0;padding:12px 14px;background:var(--ed);font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;resize:vertical}
+.note{font-size:14px;color:var(--mut);padding:10px 14px;margin:0}
+.ex{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.ex button{min-height:44px}
+footer{max-width:1240px;margin:16px auto 32px;padding:0 16px;font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Python sandbox</h1>
+  <p class="sub">Write Python on the left, press Run, and the result appears on the right. Everything runs inside your browser — nothing you type is sent anywhere.</p>
+  <div class="bar">
+    <button class="btn" id="run" disabled>▶ Run</button>
+    <button class="btn" id="stop" hidden>■ Stop</button>
+    <button class="btn ghost" id="clear">Clear output</button>
+    <span class="kbd">Ctrl + Enter also runs</span>
+    <span id="status"><i id="dot"></i><span id="stxt">Starting Python…</span></span>
+  </div>
+</div></header>
+
+<main>
+  <div class="grid">
+    <section class="pane">
+      <div class="ph"><span>Your code</span>
+        <select class="sm" id="pick" aria-label="Load an example"><option value="">Load an example…</option></select>
+        <button class="sm" id="copyc">Copy code</button>
+      </div>
+      <div class="ed"><div id="nums">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python code"></textarea></div>
+    </section>
+    <section class="pane">
+      <div class="ph"><span>Output</span><button class="sm" id="copyo">Copy output</button></div>
+      <pre id="out" aria-live="polite"><span class="empty">Press Run to see what your program prints.</span></pre>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section class="pane">
+      <div class="ph"><span>Answers for input()</span></div>
+      <textarea id="inp" spellcheck="false" aria-label="Answers for input, one per line">Ada
+7</textarea>
+      <p class="note">When your program asks a question with <code>input()</code>, it takes the next line from this box — one answer per line.</p>
+    </section>
+    <section class="pane">
+      <div class="ph"><span>Quick starts</span></div>
+      <div class="ex" id="ex"></div>
+      <p class="note">Your code is saved in this browser automatically. Libraries like numpy, pandas and matplotlib load by themselves the first time you import them.</p>
+    </section>
+  </div>
+</main>
+<footer>Runs on Pyodide, a full copy of Python built for web browsers. The first start downloads it (a few seconds); after that it's quick. Use Stop if a program runs forever.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const code=$('code'),nums=$('nums'),out=$('out'),runB=$('run'),stopB=$('stop'),dot=$('dot'),stxt=$('stxt');
+
+const EX=[
+ {n:'Hello',c:`# Lines starting with # are notes for humans — Python ignores them.
+name = "world"
+print("Hello,", name + "!")
+
+for i in range(1, 6):
+    print(i, "x 3 =", i * 3)
+`},
+ {n:'Ask a question',c:`# input() reads the next line from the "Answers for input()" box below.
+name = input("What is your name? ")
+age = int(input("How old are you? "))
+
+print(f"Nice to meet you, {name}.")
+print(f"In 10 years you will be {age + 10}.")
+`},
+ {n:'Functions & lists',c:`def is_prime(n):
+    if n < 2:
+        return False
+    for d in range(2, int(n ** 0.5) + 1):
+        if n % d == 0:
+            return False
+    return True
+
+primes = [n for n in range(100) if is_prime(n)]
+print("Primes under 100:", primes)
+print("How many:", len(primes))
+print("Their total:", sum(primes))
+`},
+ {n:'Draw a chart',c:`import matplotlib.pyplot as plt
+import math
+
+x = [i / 10 for i in range(0, 63)]
+plt.plot(x, [math.sin(v) for v in x], label="sine")
+plt.plot(x, [math.cos(v) for v in x], label="cosine")
+plt.title("Waves")
+plt.legend()
+plt.show()
+`},
+ {n:'Roll dice',c:`import random
+from collections import Counter
+
+rolls = [random.randint(1, 6) + random.randint(1, 6) for _ in range(1000)]
+counts = Counter(rolls)
+
+print("Rolling two dice 1,000 times:\\n")
+for total in range(2, 13):
+    print(f"{total:>2} | " + "#" * (counts[total] // 5) + f" {counts[total]}")
+`},
+ {n:'A small table (pandas)',c:`import pandas as pd
+
+df = pd.DataFrame({
+    "fruit": ["apple", "banana", "cherry", "date"],
+    "price": [1.20, 0.50, 3.00, 2.40],
+    "sold":  [30, 55, 12, 20],
+})
+df["revenue"] = df["price"] * df["sold"]
+print(df.sort_values("revenue", ascending=False).to_string(index=False))
+print("\\nTotal revenue:", df["revenue"].sum())
+`}
+];
+
+/* ---------- editor ---------- */
+const KEY='pysandbox.code';
+let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+code.value=saved??EX[0].c;
+const syncNums=()=>{const n=code.value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';nums.textContent=s;nums.scrollTop=code.scrollTop};
+const save=()=>{try{localStorage.setItem(KEY,code.value)}catch(e){}};
+code.addEventListener('input',()=>{syncNums();save()});
+code.addEventListener('scroll',()=>{nums.scrollTop=code.scrollTop});
+const ins=t=>{if(!document.execCommand('insertText',false,t)){code.setRangeText(t,code.selectionStart,code.selectionEnd,'end');code.dispatchEvent(new Event('input'))}};
+code.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run();return}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ins('    ');return}
+  if(e.key==='Enter'&&!e.altKey){
+    const v=code.value,p=code.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,line=v.slice(ls,p);
+    let ind=line.match(/^\s*/)[0];if(/:\s*$/.test(line))ind+='    ';
+    e.preventDefault();ins('\n'+ind);
+  }
+});
+syncNums();
+
+const pick=$('pick'),exBox=$('ex');
+pick.innerHTML+=EX.map((x,i)=>`<option value="${i}">${x.n}</option>`).join('');
+exBox.innerHTML=EX.map((x,i)=>`<button class="sm" data-i="${i}">${x.n}</button>`).join('');
+const load=i=>{code.value=EX[i].c;syncNums();save();code.focus();code.setSelectionRange(0,0);code.scrollTop=0};
+pick.addEventListener('change',()=>{if(pick.value!=='')load(+pick.value);pick.value=''});
+exBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
+
+const copy=async(t,b)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent=o,1400)};
+$('copyc').addEventListener('click',e=>copy(code.value,e.currentTarget));
+$('copyo').addEventListener('click',e=>copy(out.innerText,e.currentTarget));
+$('clear').addEventListener('click',()=>{out.innerHTML='<span class="empty">Output cleared.</span>'});
+
+/* ---------- output ---------- */
+let fresh=true;
+const put=(t,cls)=>{if(fresh){out.textContent='';fresh=false}const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t;out.appendChild(s);out.scrollTop=out.scrollHeight};
+const img=b64=>{if(fresh){out.textContent='';fresh=false}const i=new Image();i.alt='Chart drawn by your program';i.src='data:image/png;base64,'+b64;out.appendChild(i);i.onload=()=>out.scrollTop=out.scrollHeight};
+const status=(t,s)=>{stxt.textContent=t;dot.className=s||''};
+
+/* ---------- python worker ---------- */
+const PYV='0.27.2';
+const W=`
+importScripts('https://cdn.jsdelivr.net/pyodide/v${PYV}/full/pyodide.js');
+let py,inputs=[];
+const post=(k,v)=>postMessage({k,v});
+const SETUP=\`
+import builtins, os, _sbx
+os.environ['MPLBACKEND']='Agg'
+def _input(prompt=''):
+    print(prompt, end='')
+    v=_sbx.next_input()
+    if v is None:
+        print()
+        raise EOFError('No answer left for input(). Add another line to the "Answers for input()" box.')
+    print(v)
+    return v
+builtins.input=_input
+\`;
+const MPL=\`
+import matplotlib, io, base64, _sbx
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+def _show(*a, **k):
+    for n in plt.get_fignums():
+        b=io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=110, bbox_inches='tight')
+        _sbx.image(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+plt.show=_show
+\`;
+let mplDone=false;
+(async()=>{
+  try{
+    py=await loadPyodide();
+    py.setStdout({batched:s=>post('out',s+'\\n')});
+    py.setStderr({batched:s=>post('err',s+'\\n')});
+    py.registerJsModule('_sbx',{next_input:()=>inputs.length?inputs.shift():null,image:b=>post('img',b)});
+    py.runPython(SETUP);
+    post('ready',py.version);
+  }catch(e){post('fail',String(e))}
+})();
+onmessage=async({data})=>{
+  inputs=data.input;
+  const t0=performance.now();
+  try{
+    await py.loadPackagesFromImports(data.code,{messageCallback:m=>post('info',m+'\\n'),errorCallback:m=>post('info',m+'\\n')});
+    if(!mplDone&&py.loadedPackages.matplotlib){py.runPython(MPL);mplDone=true}
+    const g=py.globals.get('dict')();
+    await py.runPythonAsync(data.code,{globals:g});
+    if(mplDone)py.runPython('plt.show()');
+    g.destroy();
+    post('done',performance.now()-t0);
+  }catch(e){
+    let m=String(e.message||e),i=m.indexOf('File "<exec>"');
+    if(i>-1)m='Traceback (most recent call last):\\n  '+m.slice(i);
+    post('err',m.trimEnd()+'\\n');post('done',-1);
+  }
+};`;
+const url=URL.createObjectURL(new Blob([W],{type:'text/javascript'}));
+let wk,ready=false,busy=false;
+const start=()=>{
+  ready=false;runB.disabled=true;status('Starting Python…','');
+  wk=new Worker(url);
+  wk.onmessage=({data:{k,v}})=>{
+    if(k==='ready'){ready=true;runB.disabled=false;status('Python '+v+' ready','on')}
+    else if(k==='fail'){status('Python could not start','');put('Python could not load: '+v+'\nCheck your internet connection and reload the page.\n','err')}
+    else if(k==='out')put(v);
+    else if(k==='err')put(v,'err');
+    else if(k==='info')put(v,'info');
+    else if(k==='img')img(v);
+    else if(k==='done'){busy=false;stopB.hidden=true;runB.disabled=false;status('Python ready','on');
+      put(v<0?'\n— stopped with an error —\n':`\n— finished in ${v<1000?Math.round(v)+' ms':(v/1000).toFixed(2)+' s'} —\n`,v<0?'err':'done')}
+  };
+  wk.onerror=e=>{put(String(e.message||e)+'\n','err')};
+};
+function run(){
+  if(!ready||busy)return;
+  busy=true;fresh=true;out.textContent='';runB.disabled=true;stopB.hidden=false;status('Running…','busy');
+  const input=$('inp').value.split('\n');if(input.at(-1)==='')input.pop();
+  wk.postMessage({code:code.value,input});
+}
+runB.addEventListener('click',run);
+stopB.addEventListener('click',()=>{wk.terminate();busy=false;stopB.hidden=true;put('\n— stopped by you —\n','err');start()});
+start();
+}
+</script>
+</body>
+</html>
